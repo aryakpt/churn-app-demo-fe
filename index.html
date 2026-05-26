@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Churn Predictor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* ── Variables ── */
+      :root {
+        --bg: #07080f;
+        --surface: #0e1018;
+        --border: #1c1f2e;
+        --accent: #5eead4;
+        --accent2: #818cf8;
+        --danger: #f87171;
+        --success: #34d399;
+        --warn: #fbbf24;
+        --text: #e2e8f0;
+        --muted: #64748b;
+        --card: #111420;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'DM Sans', sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      /* ── Background grid ── */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(94, 234, 212, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(94, 234, 212, 0.03) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* ── Layout ── */
+      .wrapper {
+        position: relative;
+        z-index: 1;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 2.5rem 1.5rem 4rem;
+      }
+
+      /* ── Header ── */
+      header {
+        text-align: center;
+        margin-bottom: 3rem;
+        animation: fadeDown 0.6s ease both;
+      }
+
+      .badge {
+        display: inline-block;
+        background: rgba(94, 234, 212, 0.1);
+        border: 1px solid rgba(94, 234, 212, 0.25);
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.3rem 0.9rem;
+        border-radius: 99px;
+        margin-bottom: 1rem;
+      }
+
+      h1 {
+        font-family: 'Syne', sans-serif;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        font-weight: 800;
+        line-height: 1.1;
+        background: linear-gradient(135deg, #e2e8f0 30%, var(--accent));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      header p {
+        color: var(--muted);
+        margin-top: 0.7rem;
+        font-size: 0.95rem;
+      }
+
+      /* ── API Status bar ── */
+      .api-status {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        justify-content: center;
+        margin-bottom: 2rem;
+        font-size: 0.82rem;
+        color: var(--muted);
+        animation: fadeUp 0.6s 0.1s ease both;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--muted);
+        transition: background 0.3s;
+      }
+      .dot.online {
+        background: var(--success);
+        box-shadow: 0 0 6px var(--success);
+      }
+      .dot.offline {
+        background: var(--danger);
+        box-shadow: 0 0 6px var(--danger);
+      }
+
+      /* ── Grid: form + result ── */
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+      }
+
+      @media (max-width: 680px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* ── Card ── */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.8rem;
+        animation: fadeUp 0.6s 0.2s ease both;
+      }
+
+      .card-title {
+        font-family: 'Syne', sans-serif;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 1.4rem;
+      }
+
+      /* ── Form ── */
+      .field {
+        margin-bottom: 1.1rem;
+      }
+
+      label {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-bottom: 0.35rem;
+        font-weight: 500;
+      }
+
+      input[type='range'] {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .range-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .range-val {
+        font-family: 'Syne', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--accent);
+        min-width: 52px;
+        text-align: right;
+      }
+
+      select {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 0.55rem 0.8rem;
+        border-radius: 8px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 0.9rem;
+        cursor: pointer;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      select:focus {
+        border-color: var(--accent);
+      }
+
+      /* ── Submit button ── */
+      .btn {
+        width: 100%;
+        margin-top: 1.2rem;
+        padding: 0.85rem;
+        background: linear-gradient(135deg, var(--accent2), var(--accent));
+        color: #07080f;
+        font-family: 'Syne', sans-serif;
+        font-weight: 700;
+        font-size: 0.95rem;
+        letter-spacing: 0.04em;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s,
+          opacity 0.2s;
+      }
+      .btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 30px rgba(94, 234, 212, 0.25);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* ── Result card ── */
+      .result-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+        animation: fadeUp 0.6s 0.3s ease both;
+        min-height: 340px;
+      }
+
+      .placeholder {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7rem;
+        color: var(--muted);
+        text-align: center;
+      }
+      .placeholder svg {
+        opacity: 0.3;
+      }
+      .placeholder p {
+        font-size: 0.88rem;
+      }
+
+      /* ── Prediction output ── */
+      .pred-status {
+        border-radius: 12px;
+        padding: 1.2rem 1.4rem;
+        text-align: center;
+      }
+      .pred-status.churn {
+        background: rgba(248, 113, 113, 0.1);
+        border: 1px solid rgba(248, 113, 113, 0.3);
+      }
+      .pred-status.no-churn {
+        background: rgba(52, 211, 153, 0.1);
+        border: 1px solid rgba(52, 211, 153, 0.3);
+      }
+
+      .pred-label {
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-bottom: 0.3rem;
+      }
+      .pred-value {
+        font-family: 'Syne', sans-serif;
+        font-size: 1.6rem;
+        font-weight: 800;
+      }
+      .pred-value.churn {
+        color: var(--danger);
+      }
+      .pred-value.no-churn {
+        color: var(--success);
+      }
+
+      /* ── Probability bar ── */
+      .prob-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .prob-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .bar-track {
+        height: 8px;
+        background: var(--border);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 99px;
+        width: 0;
+        transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .bar-fill.churn {
+        background: linear-gradient(90deg, var(--warn), var(--danger));
+      }
+      .bar-fill.no-churn {
+        background: linear-gradient(90deg, var(--accent), var(--success));
+      }
+
+      /* ── Risk badge ── */
+      .risk-badge {
+        display: inline-block;
+        padding: 0.3rem 0.9rem;
+        border-radius: 99px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .risk-HIGH {
+        background: rgba(248, 113, 113, 0.15);
+        color: var(--danger);
+        border: 1px solid rgba(248, 113, 113, 0.3);
+      }
+      .risk-MEDIUM {
+        background: rgba(251, 191, 36, 0.15);
+        color: var(--warn);
+        border: 1px solid rgba(251, 191, 36, 0.3);
+      }
+      .risk-LOW {
+        background: rgba(52, 211, 153, 0.15);
+        color: var(--success);
+        border: 1px solid rgba(52, 211, 153, 0.3);
+      }
+
+      .meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.83rem;
+      }
+      .meta-row span {
+        color: var(--muted);
+      }
+
+      .pred-message {
+        font-size: 0.85rem;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+        padding-top: 0.9rem;
+        line-height: 1.5;
+      }
+
+      /* ── Spinner ── */
+      .spinner {
+        width: 28px;
+        height: 28px;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        margin: auto;
+      }
+
+      /* ── API config banner ── */
+      .config-banner {
+        background: rgba(129, 140, 248, 0.08);
+        border: 1px solid rgba(129, 140, 248, 0.2);
+        border-radius: 10px;
+        padding: 0.9rem 1.1rem;
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.7rem;
+        animation: fadeUp 0.6s 0.15s ease both;
+      }
+      .config-banner code {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        padding: 0.15rem 0.4rem;
+        border-radius: 4px;
+        color: var(--accent2);
+        font-size: 0.8rem;
+      }
+
+      /* ── Animations ── */
+      @keyframes fadeDown {
+        from {
+          opacity: 0;
+          transform: translateY(-16px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <!-- Header -->
+      <header>
+        <div class="badge">🔮 ML Inference App</div>
+        <h1>Customer Churn<br />Predictor</h1>
+        <p>Neural Network PyTorch · FastAPI Backend · Netlify Frontend</p>
+      </header>
+
+      <!-- API Status -->
+      <div class="api-status">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">Mengecek koneksi API...</span>
+      </div>
+
+      <!-- Config banner -->
+      <div class="config-banner">
+        💡 Ganti URL API di <code>config.js</code> dengan URL Hugging Face Space kamu setelah deploy. Format:
+        <code>https://USERNAME-SPACENAME.hf.space</code>
+      </div>
+
+      <!-- Main grid -->
+      <div class="grid">
+        <!-- Form card -->
+        <div class="card">
+          <div class="card-title">📋 Data Pelanggan</div>
+
+          <div class="field">
+            <label>Lama Berlangganan (bulan)</label>
+            <div class="range-row">
+              <input type="range" id="tenure" min="1" max="72" value="12" oninput="updateVal('tenure', 'tenureVal')" />
+              <span class="range-val" id="tenureVal">12 bln</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Tagihan Bulanan</label>
+            <div class="range-row">
+              <input
+                type="range"
+                id="monthly_charges"
+                min="20"
+                max="120"
+                value="65"
+                oninput="updateVal('monthly_charges', 'monthlyVal', 'Rp ')"
+              />
+              <span class="range-val" id="monthlyVal">Rp 65</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Total Tagihan</label>
+            <div class="range-row">
+              <input
+                type="range"
+                id="total_charges"
+                min="100"
+                max="8000"
+                step="50"
+                value="1500"
+                oninput="updateVal('total_charges', 'totalVal', 'Rp ')"
+              />
+              <span class="range-val" id="totalVal">Rp 1500</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Jumlah Produk</label>
+            <div class="range-row">
+              <input
+                type="range"
+                id="num_products"
+                min="1"
+                max="5"
+                value="2"
+                oninput="updateVal('num_products', 'productVal')"
+              />
+              <span class="range-val" id="productVal">2</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Panggilan Support</label>
+            <div class="range-row">
+              <input
+                type="range"
+                id="support_calls"
+                min="0"
+                max="10"
+                value="2"
+                oninput="updateVal('support_calls', 'supportVal')"
+              />
+              <span class="range-val" id="supportVal">2x</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Tipe Kontrak</label>
+            <select id="contract">
+              <option>Month-to-Month</option>
+              <option>One Year</option>
+              <option>Two Year</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Metode Pembayaran</label>
+            <select id="payment_method">
+              <option>Credit Card</option>
+              <option>Bank Transfer</option>
+              <option>E-Wallet</option>
+            </select>
+          </div>
+
+          <button class="btn" id="predictBtn" onclick="predict()">🔮 Prediksi Sekarang</button>
+        </div>
+
+        <!-- Result card -->
+        <div class="result-card" id="resultCard">
+          <div class="card-title">🎯 Hasil Prediksi</div>
+
+          <div class="placeholder" id="placeholder">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4l3 3" />
+            </svg>
+            <p>Isi form di sebelah kiri<br />lalu klik <strong>Prediksi Sekarang</strong></p>
+          </div>
+
+          <div id="resultContent" style="display: none; display: flex; flex-direction: column; gap: 1rem"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Config — GANTI API_URL setelah deploy ke HF Spaces -->
+    <script>
+      const API_URL = 'https://aryakpt-churn-predictor-api.hf.space'; // ← GANTI INI
+    </script>
+
+    <script>
+      // ── Update range display ─────────────────────────────────────────────────
+      function updateVal(inputId, spanId, prefix = '', suffix = '') {
+        const val = document.getElementById(inputId).value;
+        const el = document.getElementById(spanId);
+        const id = inputId;
+
+        if (id === 'tenure') el.textContent = `${val} bln`;
+        else if (id === 'support_calls') el.textContent = `${val}x`;
+        else if (id === 'monthly_charges' || id === 'total_charges')
+          el.textContent = `Rp ${Number(val).toLocaleString('id')}`;
+        else el.textContent = val;
+      }
+
+      // ── Check API health ──────────────────────────────────────────────────────
+      async function checkHealth() {
+        const dot = document.getElementById('statusDot');
+        const text = document.getElementById('statusText');
+        try {
+          const res = await fetch(`${API_URL}/health`, {signal: AbortSignal.timeout(5000)});
+          if (res.ok) {
+            dot.className = 'dot online';
+            text.textContent = 'API online & model siap';
+          } else {
+            throw new Error();
+          }
+        } catch {
+          dot.className = 'dot offline';
+          text.textContent = 'API tidak terjangkau — pastikan HF Space aktif';
+        }
+      }
+
+      // ── Predict ───────────────────────────────────────────────────────────────
+      async function predict() {
+        const btn = document.getElementById('predictBtn');
+        const placeholder = document.getElementById('placeholder');
+        const content = document.getElementById('resultContent');
+
+        btn.disabled = true;
+        btn.textContent = 'Memproses...';
+        placeholder.style.display = 'flex';
+        content.style.display = 'none';
+        placeholder.innerHTML = '<div class="spinner"></div>';
+
+        const payload = {
+          tenure: parseInt(document.getElementById('tenure').value),
+          monthly_charges: parseFloat(document.getElementById('monthly_charges').value),
+          total_charges: parseFloat(document.getElementById('total_charges').value),
+          num_products: parseInt(document.getElementById('num_products').value),
+          support_calls: parseInt(document.getElementById('support_calls').value),
+          contract: document.getElementById('contract').value,
+          payment_method: document.getElementById('payment_method').value,
+        };
+
+        try {
+          const res = await fetch(`${API_URL}/predict`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+          });
+
+          if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || 'Server error');
+          }
+
+          const data = await res.json();
+          renderResult(data);
+        } catch (err) {
+          placeholder.innerHTML = `
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <p style="color:#f87171">Error: ${err.message}</p>
+        <p style="font-size:.8rem">Pastikan API_URL di config sudah benar</p>
+      `;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔮 Prediksi Sekarang';
+        }
+      }
+
+      // ── Render result ─────────────────────────────────────────────────────────
+      function renderResult(data) {
+        const placeholder = document.getElementById('placeholder');
+        const content = document.getElementById('resultContent');
+
+        const isChurn = data.prediction === 'CHURN';
+        const cls = isChurn ? 'churn' : 'no-churn';
+        const churnPct = (data.churn_probability * 100).toFixed(1);
+        const safePct = (data.no_churn_probability * 100).toFixed(1);
+
+        content.innerHTML = `
+      <div class="pred-status ${cls}">
+        <div class="pred-label">Status Pelanggan</div>
+        <div class="pred-value ${cls}">
+          ${isChurn ? '⚠️ BERPOTENSI CHURN' : '✅ PELANGGAN AMAN'}
+        </div>
+      </div>
+
+      <div class="prob-section">
+        <div class="prob-row">
+          <span>Probabilitas Churn</span>
+          <strong style="color:var(--danger)">${churnPct}%</strong>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill churn" id="barChurn"></div>
+        </div>
+
+        <div class="prob-row" style="margin-top:.4rem">
+          <span>Probabilitas Aman</span>
+          <strong style="color:var(--success)">${safePct}%</strong>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill no-churn" id="barSafe"></div>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <span>Tingkat Risiko</span>
+        <span class="risk-badge risk-${data.risk_level}">${data.risk_level}</span>
+      </div>
+
+      <div class="pred-message">${data.message}</div>
+    `;
+
+        placeholder.style.display = 'none';
+        content.style.display = 'flex';
+
+        // Animate bars
+        requestAnimationFrame(() => {
+          document.getElementById('barChurn').style.width = churnPct + '%';
+          document.getElementById('barSafe').style.width = safePct + '%';
+        });
+      }
+
+      // ── Init ──────────────────────────────────────────────────────────────────
+      checkHealth();
+      setInterval(checkHealth, 30000); // cek setiap 30 detik
+    </script>
+  </body>
+</html>
